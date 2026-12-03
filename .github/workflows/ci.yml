@@ -1,36 +1,39 @@
-name: Deploy website to Windows server
+
+name: Junior CI Workflow
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
   workflow_dispatch:
 
 jobs:
-  deploy:
-    # GitHub-hosted runner private 192.168.x.x tarmog‘iga odatda kira olmaydi.
-    # Shu sababli server/tarmoq ichida self-hosted Windows runner kerak.
-    runs-on: [self-hosted, windows]
+  build:
+    name: Build and Test
+    runs-on: ubuntu-latest
 
     steps:
-      - name: Get repository files
+      - name: Get Repository Code
         uses: actions/checkout@v4
 
-      - name: Check deployment folder
-        shell: powershell
-        env:
-          DEPLOY_PATH: \\192.168.100.244\SHARE_NAME
+      - name: Check Project Files
         run: |
-          if (-not (Test-Path -LiteralPath $env:DEPLOY_PATH)) {
-            throw "Tarmoq papkasi topilmadi: $env:DEPLOY_PATH. SHARE_NAME o‘rniga haqiqiy share nomini yozing."
-          }
+          echo "Checking project files..."
+          ls -la
 
-      - name: Deploy website
-        shell: powershell
-        env:
-          DEPLOY_PATH: \\192.168.100.244\SHARE_NAME
+      - name: Check HTML File
         run: |
-          robocopy . $env:DEPLOY_PATH /E /XD .git .github
-          if ($LASTEXITCODE -ge 8) {
-            throw "Fayllarni nusxalashda xatolik. Robocopy kodi: $LASTEXITCODE"
-          }
-          Write-Host "Sayt server papkasiga joylandi."
+          if [ -f index.html ]; then
+            echo "index.html found!"
+          else
+            echo "ERROR: index.html not found!"
+            exit 1
+          fi
+
+      - name: CI Success
+        run: echo "CI pipeline completed successfully!"
