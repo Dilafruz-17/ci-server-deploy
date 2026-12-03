@@ -1,0 +1,36 @@
+name: Deploy website to Windows server
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    # GitHub-hosted runner private 192.168.x.x tarmog‘iga odatda kira olmaydi.
+    # Shu sababli server/tarmoq ichida self-hosted Windows runner kerak.
+    runs-on: [self-hosted, windows]
+
+    steps:
+      - name: Get repository files
+        uses: actions/checkout@v4
+
+      - name: Check deployment folder
+        shell: powershell
+        env:
+          DEPLOY_PATH: \\192.168.100.244\SHARE_NAME
+        run: |
+          if (-not (Test-Path -LiteralPath $env:DEPLOY_PATH)) {
+            throw "Tarmoq papkasi topilmadi: $env:DEPLOY_PATH. SHARE_NAME o‘rniga haqiqiy share nomini yozing."
+          }
+
+      - name: Deploy website
+        shell: powershell
+        env:
+          DEPLOY_PATH: \\192.168.100.244\SHARE_NAME
+        run: |
+          robocopy . $env:DEPLOY_PATH /E /XD .git .github
+          if ($LASTEXITCODE -ge 8) {
+            throw "Fayllarni nusxalashda xatolik. Robocopy kodi: $LASTEXITCODE"
+          }
+          Write-Host "Sayt server papkasiga joylandi."
