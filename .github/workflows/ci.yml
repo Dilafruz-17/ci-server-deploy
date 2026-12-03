@@ -1,5 +1,5 @@
 
-name: Junior CI Workflow
+name: Junior CI CD Workflow
 
 on:
   push:
@@ -11,6 +11,15 @@ on:
       - main
 
   workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -35,5 +44,25 @@ jobs:
             exit 1
           fi
 
-      - name: CI Success
-        run: echo "CI pipeline completed successfully!"
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Website
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+  deploy:
+    name: Deploy Website
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
